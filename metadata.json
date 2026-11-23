@@ -1,0 +1,5 @@
+{
+  "name": "FreeSubdomain",
+  "description": "Buat dan kelola subdomain gratis di publicfree.web.id untuk VPS, Vercel, dan GitHub Pages via Cloudflare DNS API.",
+  "requestFramePermissions": []
+}

@@ -1,69 +1,37 @@
-# 🚀 Dokumentasi Projek: PublicFree Subdomain (publicfree.web.id)
+# Dokumentasi Projek: FreeSubdomain (publicfree.web.id)
 
-## 📌 Deskripsi Singkat
-Projek ini adalah sebuah aplikasi web (Landing Page & REST API) yang memungkinkan pengguna untuk membuat dan mendaftarkan subdomain secara gratis menggunakan ekstensi `.publicfree.web.id`. Sistem ini terhubung langsung ke **Cloudflare API** untuk melakukan pencatatan DNS (*A Record* atau *CNAME*) secara instan dan otomatis.
+## Deskripsi Singkat
+Aplikasi web dan REST API untuk membuat, memeriksa, menyinkronkan, dan menghapus subdomain gratis di bawah `.publicfree.web.id` melalui **Cloudflare DNS API** (A Record & CNAME).
 
-## 🛠️ Stack Teknologi
-Projek ini dibangun menggunakan arsitektur modern dan disesuaikan untuk lingkungan *Serverless* (Vercel):
-- **Frontend**: HTML5, CSS3 (Vanilla dengan gaya Premium Dark Mode / Glassmorphism), dan Vanilla JavaScript.
-- **Backend**: Node.js dengan framework Express.js.
-- **Database**: MongoDB Atlas (Cloud Database) menggunakan library `mongoose`.
-- **Security & API**: Cloudflare API, Cloudflare Turnstile (Captcha), `helmet`, `express-rate-limit`, dan IP-API (Pendeteksi VPN).
-- **Hosting / Deployment**: Vercel.
+## Arsitektur
 
----
+### Frontend (`src/`)
+- **Stack**: React 19, TypeScript, Vite, Tailwind CSS v4, Motion (`motion/react`), dan Lucide Icons (`lucide-react`).
+- **Fitur**:
+  - Live DNS Zone & Topology Preview yang mengikuti input subdomain, tipe record, dan target secara real-time.
+  - Konsol pembuatan subdomain dengan kuota per-IP, validasi real-time (termasuk nama cadangan & blokir IP privat), verifikasi matematika bertanda tangan HMAC, dan Cloudflare Turnstile.
+  - Panel manajemen **Domain Saya** dengan cek propagasi DNS + probe HTTPS/SSL, salin cepat, sinkronisasi Cloudflare, dan konfirmasi hapus dua langkah.
+  - Panduan konfigurasi dinamis untuk Vercel, VPS (Nginx + Certbot), dan GitHub Pages.
 
-## ✨ Fitur-Fitur Utama
+### Backend (`server.js` + `lib/`)
+- `server.js` — Express entrypoint untuk REST API (`/api/*`) dan penyajian static bundle (`dist/`).
+- `lib/config.js` — Konfigurasi environment, batas kuota per IP, dan daftar nama subdomain yang dicadangkan.
+- `lib/validators.js` — Validasi input subdomain, hostname CNAME, IPv4 publik, dan perlindungan terhadap IP privat/loopback.
+- `lib/captcha.js` — Generator & verifikator soal matematika bertanda tangan HMAC-SHA256.
+- `lib/cloudflare.js` — Integrasi Cloudflare API v4 (CRUD DNS record, zone health, dan verifikasi Turnstile).
+- `lib/domainCheck.js` — Pemeriksa DNS publik (`1.1.1.1`, `8.8.8.8`) dan probe HTTPS/TLS dengan perlindungan target IP non-publik.
+- `lib/db.js` & `lib/store.js` — Koneksi MongoDB Atlas (`mongoose`), skema data kuota/statistik harian WIB, dan fallback in-memory untuk pratinjau lokal tanpa `.env`.
+- `lib/rateLimit.js` — Pembatas permintaan per IP berbasis memori dengan pembersihan bucket kedaluwarsa.
 
-1. **Pembuatan DNS Instan**
-   Pengguna dapat mengarahkan subdomain mereka langsung ke IP VPS (A Record) atau ke platform hosting lain seperti Vercel/GitHub Pages (CNAME).
+## Menjalankan Secara Lokal
+```bash
+npm install
+npm run build
+npm start
+```
 
-2. **Keamanan & Anti-Bot Tingkat Tinggi**
-   - **Cloudflare Turnstile**: Mencegah bot *scraper* tanpa membebani pengguna dengan teka-teki gambar yang rumit.
-   - **Anti-VPN & Proxy**: Memblokir pengguna yang menggunakan VPN/Proxy untuk mencegah penyalahgunaan kuota.
-   - **Frontend Protection**: Memblokir Klik Kanan dan *Developer Tools* (F12/Inspect Element) untuk menyembunyikan *source code* dari pengguna awam.
-
-3. **Manajemen Kuota (Database Persistent)**
-   - Setiap pengguna (berdasarkan IP Address) dibatasi hanya dapat membuat **Maksimal 2 Subdomain**.
-   - Data kuota ini disimpan di **MongoDB Atlas**, sehingga data tidak akan hilang / *reset* meskipun server Vercel melakukan *restart* (Serverless cold-start).
-
-4. **Desain Premium (UI/UX)**
-   - Tampilan antarmuka kelas atas bergaya *dark-street / glassmorphism*.
-   - Dilengkapi *Live Progress Bar* untuk menunjukkan sisa kuota IP pengguna.
-   - *Popup Notification* otomatis untuk mengarahkan pengguna bergabung ke saluran WhatsApp.
-
----
-
-## 🛤️ Perjalanan Projek (Apa Saja yang Sudah Kita Lakukan)
-
-Projek ini telah melalui beberapa fase pengembangan hingga mencapai tahap *Production-Ready*:
-
-### Tahap 1: Perombakan Frontend (UI/UX)
-- Mengubah tampilan standar menjadi *Landing Page* premium dengan animasi *fade-up*, efek *glow*, dan tombol WhatsApp yang interaktif.
-- Membangun logika *Progress Bar* yang mengambil data kuota IP pengguna secara langsung dari *backend* (`/api/status`).
-
-### Tahap 2: Penguatan Keamanan Backend
-- Menambahkan library `helmet` untuk mengamankan HTTP headers.
-- Membuat dua jenis *Rate Limiter*: 
-  1. *Spam Limiter* (Maksimal 15 request per menit).
-  2. *Subdomain Limiter* berbasis IP Address.
-- Membuat sistem *middleware* Anti-VPN dengan melakukan pencocokan IP menggunakan API pihak ketiga dan menyimpannya di dalam memori sementara (*cache*).
-
-### Tahap 3: Migrasi Database ke Cloud
-- **Masalah Awal**: Vercel tidak bisa menyimpan file lokal (seperti `database.json`) secara permanen.
-- **Solusi**: Mengintegrasikan **MongoDB Atlas**. Kita mengatur *Cluster* gratis, memasukkan *IP Whitelist* (`0.0.0.0/0`), dan menyambungkan *URI Connection String* melalui `mongoose`.
-- **Bug Fix**: Memperbaiki masalah pemblokiran internet (ECONNREFUSED) dengan menggunakan **Legacy URI String** dari MongoDB, dan menyesuaikan sintaks koneksi `mongoose` versi terbaru.
-
-### Tahap 4: Penyesuaian Vercel (Serverless)
-- Membuat file `vercel.json` khusus agar Vercel dapat memisahkan rute `/api` untuk backend Node.js dan me-render *frontend* (Static HTML) secara efisien.
-- Mengekspor aplikasi Express (`module.exports = app`) alih-alih menggunakan `app.listen` yang menyebabkan error *crash* pada sistem *serverless* Vercel.
-
-### Tahap 5: Finalisasi & Rilis
-- Menambahkan domain Vercel ke dalam *Whitelist* Cloudflare Turnstile agar captcha bisa merender tanpa pesan *Domain Mismatch*.
-- Membuat draf "Official Release" yang profesional untuk publikasi layanan ke komunitas.
-
----
-
-## 🎯 Status Saat Ini
-Projek sudah **100% Selesai dan Beroperasi (Online)**.
-Backend telah tersambung sempurna dengan MongoDB Atlas dan Cloudflare API. Sistem keamanan berjalan dengan baik, dan aplikasi berhasil di-*deploy* di Vercel tanpa kendala *routing* atau *database reset*.
+## Pengujian
+```bash
+npm run lint
+npm test
+```
